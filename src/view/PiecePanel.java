@@ -1,5 +1,6 @@
 package view;
 
+import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.io.File;
@@ -34,6 +35,7 @@ public class PiecePanel extends JPanel implements Update {
 		//set layout of panel to grid
 		//source: https://docs.oracle.com/javase/tutorial/uiswing/layout/using.html
 		setLayout(new GridLayout(2, 10));
+		setBackground(Color.WHITE);
 		
 	}
 
@@ -65,8 +67,6 @@ public class PiecePanel extends JPanel implements Update {
 			//repeat while there is still a next line in the .txt file
 			while(inputFile.hasNext()) {
 				piece = inputFile.next();
-				// add new image to image array
-				// String colour = game.getCurrentPlayer().getColour().name().toLowerCase();
 				pieceImages.add(new ImageIcon("images/blue" + piece  + ".png"));
 				greyPieceImages.add(new ImageIcon("images/grey" + piece + ".png"));
 			}
