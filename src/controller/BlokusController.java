@@ -24,8 +24,10 @@ import view.InstructionsFrame;
 import view.PiecePanel;
 import view.TitleFrame;
 
+// This class connects the models and frames while processing keyboard input and sound play
 public class BlokusController implements ActionListener, MouseListener, KeyListener, MouseMotionListener {
 
+	// fields
     private Game game;
 
     private TitleFrame titleFrame;
@@ -35,106 +37,160 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
     private Piece chosenPiece;
     private JLabel hoveredTile;
 
-    private Clip bgm;
+    private Clip clip;
     private boolean soundOn;
-
-    // 2. Start the game by displaying the title screen
+    
+    private int pass;
+    
+    // Constructor that starts the game by displaying title screen
     public BlokusController() {
     	
         titleFrame = new TitleFrame(this);
         titleFrame.setVisible(true);
-        initializeSound();
-        updateSoundButtons();
-        
+        playSound();
+
     }
 
-    // 3. Handle button and menu events
+    // Handles buttons and menu items when user trigger different actions
     @Override
     public void actionPerformed(ActionEvent event) {
-        Object source = event.getSource();
+
         JButton[] buttons = titleFrame.getButtons();
 
-        if (source == buttons[0]) {
+        // if player clicks new game button
+        if (event.getSource() == buttons[0]) {
             startNewGame();
 
-        } else if (source == buttons[1]) {
+        // if player clicks resume button
+        } else if (event.getSource() == buttons[1]) {
         	loadGame();
         	
-        } else if (source == buttons[2] || isInstructionsEvent(source)) {
+        // if player clicks Instructions button	or Instructions menuItem
+        } else if (event.getSource() == buttons[2] || InstructionEvent(event.getSource())) {
             showInstructions();
-
-        } else if (isHomeEvent(source)) {
+            
+        // if player clicks home menuItem
+        } else if (HomeEvent(event.getSource())) {
             showTitleScreen();
-
-        } else if (isSoundEvent(source)) {
-            toggleSound();
+            
+        // if player clicks sound button
+        } else if (Sound(event.getSource())) {
+            updateSound();
+            
+        // if player clicks save game menuItem
+        } else if (event.getSource() == blokusFrame.getSaveGameMenuItem()) {
+        	SaveGame.saveGame(game);
         }
 
     }
     
+    // Calls loadGame method in SaveGame and loads a saved game
     public void loadGame() {
+    	Game loadGame = SaveGame.loadGame();
     	
-    }
-
-    private boolean isHomeEvent(Object source) {
-        return source == titleFrame.getHomeMenuItem() || (instructionsFrame != null && source == instructionsFrame.getHomeMenuItem()) || (blokusFrame != null && source == blokusFrame.getHomeMenuItem());
-    }
-
-    private boolean isInstructionsEvent(Object source) {
-        return source == titleFrame.getInstructionsMenuItem() || (instructionsFrame != null && source == instructionsFrame.getInstructionsMenuItem()) || (blokusFrame != null && source == blokusFrame.getInstructionsMenuItem());
-    }
-
-    private boolean isSoundEvent(Object source) {
-
-        return source == titleFrame.getSoundButton() || (instructionsFrame != null && source == instructionsFrame.getSoundButton()) || (blokusFrame != null && source == blokusFrame.getSoundButton());
-    }
-
-    // 4. Create the four players and a new Game
-    public void startNewGame() {
-        ArrayList<Player> players = new ArrayList<Player>();
-
-        try {
-            players.add(new Player("Player 1", PlayerColour.BLUE));
-//            players.add(new Player("Player 2", PlayerColour.RED));
-//            players.add(new Player("Player 3", PlayerColour.YELLOW));
-//            players.add(new Player("Player 4", PlayerColour.GREEN));
-            players.add(new AIPlayer("CPU 1", PlayerColour.RED, true));
-            players.add(new AIPlayer("CPU 2", PlayerColour.YELLOW, true));
-            players.add(new AIPlayer("CPU 3", PlayerColour.GREEN, true));
-        } catch (RuntimeException error) {
-            JOptionPane.showMessageDialog(titleFrame,
-                    "Unable to load pieces: " + error.getMessage());
+    	// if no game has been saved, display a message
+        if (loadGame == null) {
+            JOptionPane.showMessageDialog(titleFrame, "No saved game found.");
             return;
         }
 
+        game = loadGame;
+        openGameFrame();
+    }
+    
+    // Checks whether the use clicks Home menuItem
+    private boolean HomeEvent(Object source) {
+        return source == titleFrame.getHomeMenuItem() || (instructionsFrame != null && source == instructionsFrame.getHomeMenuItem()) || (blokusFrame != null && source == blokusFrame.getHomeMenuItem());
+    }
+
+    // Checks whether the use clicks Instructions menuItem
+    private boolean InstructionEvent(Object source) {
+        return source == titleFrame.getInstructionsMenuItem() || (instructionsFrame != null && source == instructionsFrame.getInstructionsMenuItem()) || (blokusFrame != null && source == blokusFrame.getInstructionsMenuItem());
+    }
+
+    // Checks whether the use clicks sound button
+    private boolean Sound(Object source) {
+        return source == titleFrame.getSoundButton() || (instructionsFrame != null && source == instructionsFrame.getSoundButton()) || (blokusFrame != null && source == blokusFrame.getSoundButton());
+    }
+
+    // Create four players and start a new game after asking player to choose game mode
+    public void startNewGame() {
+    	
+    	// close the old blokusFrame (in the case when player starts a new game after completing one)
+    	if (blokusFrame != null) {
+            blokusFrame.dispose();
+        }
+    	
+        ArrayList<Player> players = new ArrayList<Player>();
+        
+        String[] options = {"4 Human", "1 Human vs 3 CPU"};
+        
+        // asks the player to choose between Human vs Human and Human vs CPU
+        // https://docs.oracle.com/javase/8/docs/api/javax/swing/JOptionPane.html
+        int result = JOptionPane.showOptionDialog(titleFrame, "Choose your game mode", "New Game", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+
+        try {
+            players.add(new Player("Player 1", PlayerColour.BLUE));
+            // if player choose Human mode, create 4 players
+            if (result == 0) {
+	            players.add(new Player("Player 2", PlayerColour.RED));
+	            players.add(new Player("Player 3", PlayerColour.YELLOW));
+	            players.add(new Player("Player 4", PlayerColour.GREEN));
+	        // if player choose CPU mode, create 1 player and 3 CPUs
+            } else {
+	            players.add(new AIPlayer("CPU 1", PlayerColour.RED, true));
+	            players.add(new AIPlayer("CPU 2", PlayerColour.YELLOW, true));
+	            players.add(new AIPlayer("CPU 3", PlayerColour.GREEN, false));
+	        }
+            
+        } catch (RuntimeException error) {
+            JOptionPane.showMessageDialog(titleFrame, "Error: " + error.getMessage());
+            return;
+        }
+
+        // create new game with 4 players created above
         game = new Game(players);
         chosenPiece = null;
         hoveredTile = null;
-
+        
+        // open blokusFrame
         openGameFrame();
     }
 
+    // Close the titleFrame and Opens the blokusFrame
     private void openGameFrame() {
 
+    	// set the pass count to 0 at the beginning of each game
+    	pass = 0;
+    	
+    	// cloase titleFrame
     	titleFrame.setVisible(false);
+    	
+    	// display blokusFrame
         blokusFrame = new BlokusFrame(this);
+        blokusFrame.updateSoundIcon(soundOn);
         blokusFrame.setVisible(true);
         
         blokusFrame.addKeyListener(this);
         blokusFrame.addMouseMotionListener(this);
-        
-        // add link 
+
+        // https://stackoverflow.com/questions/16530775/keylistener-not-working-for-jpanel
         blokusFrame.requestFocusInWindow();
+     
+        tileListener();
         
-        connectGameListeners();
-        nextTurn();
-        updateSoundButtons();
+        Player player = game.getCurrentPlayer();
+        blokusFrame.updateBoard(game);
+        blokusFrame.updatePieces(game);
+        blokusFrame.updatePlayer(game);
+        blokusFrame.updateTurn(player);
+        blokusFrame.updateTransformations(player.getRotationflipLeft());
         
     }
     
 
-    // 5. Connect each JLabel to this Controller
-    private void connectGameListeners() {
+    // Connect board tiles and piece labels to controller
+    private void tileListener() {
         BoardPanel boardPanel = blokusFrame.getBoardPanel();
         PiecePanel piecePanel = blokusFrame.getPiecePanel();
 
@@ -149,10 +205,10 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
         }
     }
 
-    // 6. Handle clicks on pieces and board tiles
+    // Handles clicks on pieces and board tiles to select and place piece
     @Override
     public void mouseClicked(MouseEvent event) {
-        if (game == null || game.isGameOver() || blokusFrame == null || !SwingUtilities.isLeftMouseButton(event)) {
+        if (game == null || game.isGameOver() || blokusFrame == null) {
             return;
         }
 
@@ -164,44 +220,35 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
         PiecePanel piecePanel = blokusFrame.getPiecePanel();
         int index = piecePanel.getPlayerPieces().indexOf(label);
 
-        // A piece label and a board label have different parents.
+        // Display the animation of selecting piece from piecePanel and move to the board
         if (index >= 0) {
             Piece piece = game.getCurrentPlayer().getPieces().get(index);
-            selectPiece(piece);
+            chosenPiece = piece;
+            updateGhostPiece();
+            blokusFrame.updateCursorImage(chosenPiece);
 
         } else if (label.getParent() == blokusFrame.getBoardPanel()) {
             int tileSize = 20;
             int row = label.getY() / tileSize;
             int col = label.getX() / tileSize;
 
-            handleBoardClick(row, col);
+            // Place the selected piece and move to the next turn
+	        if (game.placePiece(chosenPiece, row, col)) {
+	        	pass = 0;
+	            nextTurn();
+	        }
         }
     }
 
-    public void selectPiece(Piece piece) {
-        if (game == null || game.isGameOver() || piece == null || piece.isPlaced()) {
-            return;
-        }
-
-        int index = game.getCurrentPlayer().getPieces().indexOf(piece);
-        if (index < 0) {
-            return;
-        }
-
-        chosenPiece = piece;
-        updateGhostPiece();
-        blokusFrame.updateCursorImage(chosenPiece);
-    }
-
-    // 7. Show and clear the ghost piece
+    // Show the ghost piece on the board
     @Override
     public void mouseEntered(MouseEvent event) {
         if (blokusFrame == null || !(event.getSource() instanceof JLabel)) {
             return;
         }
-
-        blokusFrame.hideCursorImage();
         
+        blokusFrame.hideCursorImage();
+
         JLabel label = (JLabel) event.getSource();
 
         if (label.getParent() == blokusFrame.getBoardPanel()) {
@@ -246,17 +293,14 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
         int row = y / 20;
         int col = x / 20;
 
-        // boolean valid = game.getBoard().isValidMove(chosenPiece, row, col, player);
-        // boardPanel.showGhostPiece(chosenPiece, x, y, player.getColour(), valid);
-        
         boardPanel.showGhostPiece(chosenPiece, x, y);
     }
 
-    // 8. Register R, F
-    // Handle keyboard events
+    // Register keyboard inputs, R for rotate, F for flip, P for pass
+    // https://docs.oracle.com/javase/8/docs/api/java/awt/event/KeyEvent.html
     @Override
     public void keyPressed(KeyEvent event) {
-
+    	
         switch (event.getKeyCode()) {
 
             case KeyEvent.VK_R:
@@ -268,6 +312,7 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
                 break;
                 
             case KeyEvent.VK_P:
+            	pass++;
                 nextTurn();
                 break;
 
@@ -284,6 +329,7 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
 
     }
 
+    // rotate the piece by calling method in piece class, update preview and decrement rotationFlipLeft
     public void rotatePiece() {
         if (game == null || game.isGameOver() || chosenPiece == null) {
             return;
@@ -295,10 +341,11 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
             chosenPiece.rotate();
             blokusFrame.updateTransformations(player.getRotationflipLeft());
             updateGhostPiece();
-			blokusFrame.updateCursorImage(chosenPiece);
+            blokusFrame.updateCursorImage(chosenPiece);
         }
     }
 
+    // flip the piece by calling method in piece class, update preview and decrement rotationFlipLeft
     public void flipPiece() {
         if (game == null || game.isGameOver() || chosenPiece == null) {
             return;
@@ -310,43 +357,19 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
             chosenPiece.flip();
             blokusFrame.updateTransformations(player.getRotationflipLeft());
             updateGhostPiece();
-			blokusFrame.updateCursorImage(chosenPiece);
+            blokusFrame.updateCursorImage(chosenPiece);
         }
     }
 
-//    private void clearSelection() {
-//        chosenPiece = null;
-//
-//        if (blokusFrame != null) {
-//            blokusFrame.getPiecePanel().highlightPiece(-1);
-//            blokusFrame.updateBoard(game);
-//        }
-//    }
-
-    // 9. Submit a move through the Game model
-    public void handleBoardClick(int row, int col) {
-        if (game == null || game.isGameOver() || chosenPiece == null) {
-            return;
-        }
-
-        if (game.placePiece(chosenPiece, row, col)) {
-            nextTurn();
-        }
-    }
-
-    // 10. Pass to the next turn
+    // Pass to the next turn
     public void nextTurn() {
-    	
-        if (game == null || game.isGameOver() || game.getCurrentPlayer() instanceof AIPlayer) {
-            return;
-        }
-        
+
         chosenPiece = null;
         hoveredTile = null;
 
         game.nextPlayer();
         
-        
+        // Keep checking if next player is AIPlayer
         while (game.getCurrentPlayer() instanceof AIPlayer) {
             AIPlayer cpu = (AIPlayer) game.getCurrentPlayer();
 
@@ -355,20 +378,19 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
                 int row = cpu.getBestRow();
                 int col = cpu.getBestCol();
 
-                cpu.applyBestOrientation();
-
-                if (!game.placePiece(piece, row, col)) {
-                    JOptionPane.showMessageDialog(blokusFrame, "The CPU move could not be placed.");
-                    return;
-                }
-
-                cpu.useTransformations(cpu.getbestTransformation());
+                cpu.setBestMove();
+                game.placePiece(piece, row, col);
+                cpu.useTransformations(cpu.getBestTime());
+                pass = 0;
+                
+            } else {
+            	pass++;
             }
 
-            // A successful CPU move or a CPU pass ends the turn.
             game.nextPlayer();
         }
         
+        // Update all components in the blokusFrame
         blokusFrame.updateBoard(game);
         blokusFrame.updatePieces(game);
         blokusFrame.updatePlayer(game);
@@ -377,19 +399,28 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
         
         checkGameOver();
         
+        if (game == null || game.isGameOver()) {
+            return;
+        }
+        
+        // If a player has no more possible moves, but it's their turn, display a message
+        if (!game.hasPossibleMove(game.getCurrentPlayer())) {
+            JOptionPane.showMessageDialog(blokusFrame, "No possible moves available. Press P to pass.");
+        }
+        
     }
 
 
-    // 11. End the game when none of the players can move
+    // End the game when none of the players can place piece or pass count reaches 4
     public void checkGameOver() {
         if (game == null || game.isGameOver()) {
             return;
         }
 
-        if (!game.hasAnyLegalMove()) {
+        if (!game.hasAnyPossibleMove() || pass >= 4) {
             game.endGame();
             blokusFrame.updateBoard(game);
-
+            playGameOverSound();
             int choice = blokusFrame.showResults(game);
 
             if (choice == 0) {
@@ -399,14 +430,34 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
             }
         }
     }
+    
+    // Loads the game over music and play, at the same time stop the game background music if it's playing
+    public void playGameOverSound() {
+    	if (soundOn) {
+    		clip.stop();
+    		updateSoundIcon();
+    	}
+    	
+    	Clip gameOverClip;
+    	
+    	try {
+        	File gameOverSound = new File("music/Game Over.wav");
+        	AudioInputStream audio = AudioSystem.getAudioInputStream(gameOverSound);
+        	gameOverClip = AudioSystem.getClip();
+        	gameOverClip.open(audio);
+        	gameOverClip.start();
+        } catch (Exception error) {
+            JOptionPane.showMessageDialog(null, "Error playing sound: " + error.getMessage());
+        }
+    }
 
-    // 12. Display the title or instructions screen
+    //  Close the blokusFrame and display the title screen
     public void showTitleScreen() {
         if (blokusFrame != null) {
             blokusFrame.dispose();
             blokusFrame = null;
         }
-
+        // close the instructionFrame too if it's open
         if (instructionsFrame != null) {
             instructionsFrame.setVisible(false);
         }
@@ -417,6 +468,7 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
         titleFrame.setVisible(true);
     }
 
+    // show the instruction frame and close titleFrame and blokusFrame
     public void showInstructions() {
         if (instructionsFrame == null) {
             instructionsFrame = new InstructionsFrame(this);
@@ -427,51 +479,43 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
             blokusFrame.setVisible(false);
         }
 
-        updateSoundButtons();
+        instructionsFrame.updateSoundIcon(soundOn);
         instructionsFrame.setVisible(true);
     }
 
-    // 13. Optional sound
-    private void initializeSound() {
-        File file = new File("music/bgm.wav");
-        if (!file.isFile()) {
-            return;
-        }
-
-        try (AudioInputStream audio = AudioSystem.getAudioInputStream(file)) {
-            bgm = AudioSystem.getClip();
-            bgm.open(audio);
-            bgm.loop(Clip.LOOP_CONTINUOUSLY);
+    // Loads and play the game background music
+    private void playSound() {
+        try {
+        	File soundFile = new File("music/Game.wav");
+        	AudioInputStream audio = AudioSystem.getAudioInputStream(soundFile);
+            clip = AudioSystem.getClip();
+            clip.open(audio);
+            clip.start();
+            clip.loop(Clip.LOOP_CONTINUOUSLY);
             soundOn = true;
-
         } catch (Exception error) {
-            if (bgm != null) {
-                bgm.close();
-                bgm = null;
-            }
-            soundOn = false;
-            System.out.println("Background music unavailable.");
+            JOptionPane.showMessageDialog(null, "Error playing sound: " + error.getMessage());
         }
     }
 
-    public void toggleSound() {
+    // stop the music when it's playing or play the music when it's not playing
+    public void updateSound() {
 
         soundOn = !soundOn;
 
-        if (bgm != null) {
-
-            if (soundOn) {
-                bgm.loop(Clip.LOOP_CONTINUOUSLY);
-            } else {
-                bgm.stop();
-            }
+        if (soundOn) {
+            clip.loop(Clip.LOOP_CONTINUOUSLY);
+        } else {
+            clip.stop();
         }
-
-        updateSoundButtons();
+        
+        updateSoundIcon();
+        
     }
-
-    private void updateSoundButtons() {
-        titleFrame.updateSoundIcon(soundOn);
+    
+    // update the sound icon in each frame based on whether the music is playing
+    public void updateSoundIcon() {
+    	titleFrame.updateSoundIcon(soundOn);
         if (instructionsFrame != null) {
             instructionsFrame.updateSoundIcon(soundOn);
         }
@@ -479,30 +523,24 @@ public class BlokusController implements ActionListener, MouseListener, KeyListe
             blokusFrame.updateSoundIcon(soundOn);
         }
     }
-
-    public Game getGame() {
-        return game;
-    }
-
-    public Piece getChosenPiece() {
-        return chosenPiece;
-    }
-
+    
     @Override
 	public void mouseDragged(MouseEvent event) {
 		// TODO Auto-generated method stub
 		
 	}
     
+    // Moves the piece preview with the cursor
 	@Override
 	public void mouseMoved(MouseEvent event) {
 		if (chosenPiece != null) {
 			int index = game.getCurrentPlayer().getPieces().indexOf(chosenPiece);
 			blokusFrame.updateCursorPosition(event.getX(), event.getY());
 		}
-		else if (chosenPiece == null) {
+		else {
 			blokusFrame.hideCursorImage();
 		}
 		
 	}
+
 }
