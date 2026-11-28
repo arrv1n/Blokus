@@ -68,7 +68,7 @@ public class Game {
 	}
 
 	//method that checks if there are any possible moves for all the players
-	public boolean hasAnyLegalMove() {
+	public boolean hasAnyPossibleMove() {
 
 	    for (Player player : players) {
 	        if (hasPossibleMove(player)) {
