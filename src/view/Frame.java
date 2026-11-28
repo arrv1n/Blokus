@@ -23,8 +23,8 @@ public abstract class Frame extends JFrame{
 	
 	private JMenuItem homeMenuItem = new JMenuItem("Home");
 	private JMenuItem instructionsMenuItem = new JMenuItem("Instructions");
-	
-	private JMenu settingsMenu = new JMenu("Settings");
+
+	private JMenuItem saveGameMenuItem = new JMenuItem("Save Game");
 	
 	private JButton soundButton = new JButton(speakerImage);
 	
@@ -57,16 +57,18 @@ public abstract class Frame extends JFrame{
 		//set background colours of menu items
 		homeMenuItem.setBackground(Color.decode("#f7e599"));
 		instructionsMenuItem.setBackground(Color.decode("#f7e599"));
+		saveGameMenuItem.setBackground(Color.decode("#f7e599"));
 		menuBar.setBackground(Color.decode("#f7e599"));
 		
 		//add menu items to menu bar
 		menuBar.add(homeMenuItem);
 		menuBar.add(instructionsMenuItem);
-		menuBar.add(settingsMenu);
+		menuBar.add(saveGameMenuItem);
 		
 		//add actionlistener to menu item
 		homeMenuItem.addActionListener(listener);
 		instructionsMenuItem.addActionListener(listener);
+		saveGameMenuItem.addActionListener(listener);
 		
 		//add menubar to frame
 		add(menuBar);
@@ -81,7 +83,7 @@ public abstract class Frame extends JFrame{
 		add(soundButton);
 		
 	}
-
+	
 	//Set up the frame
 	private void setUpFrame() {
 		setSize(1200, 600);
@@ -113,7 +115,7 @@ public abstract class Frame extends JFrame{
 		}
 		
 	}
-
+	
 	//Change the icon shown on the sound button depending on whether sound is playing or not
 	public void updateSoundIcon(boolean soundOn) {
 
@@ -127,7 +129,7 @@ public abstract class Frame extends JFrame{
 	        
 	    }
 	}
-
+	
 	//Getters and setters
 	public JMenuBar getJMenuBar() {
 		return menuBar;
@@ -153,12 +155,12 @@ public abstract class Frame extends JFrame{
 		this.instructionsMenuItem = instructionsMenuItem;
 	}
 
-	public JMenu getSettingsMenu() {
-		return settingsMenu;
+	public JMenuItem getSaveGameMenuItem() {
+		return saveGameMenuItem;
 	}
 
-	public void setSettingsMenu(JMenu settingsMenu) {
-		this.settingsMenu = settingsMenu;
+	public void setSaveGameMenuItem(JMenuItem saveGameMenuItem) {
+		this.saveGameMenuItem = saveGameMenuItem;
 	}
 
 	public JButton getSoundButton() {
