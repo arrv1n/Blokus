@@ -1,5 +1,8 @@
 package model;
 
+// This class creates AIPlayer Object
+// There are two types of AIPlayer, one is to find the first possible move, 
+// the other one is to find the best move in terms of score, number of times of rotation and flip
 public class AIPlayer extends Player {
 
     // AI difficulty
@@ -10,7 +13,7 @@ public class AIPlayer extends Player {
     private Piece bestOrientation;
     private int bestRow;
     private int bestCol;
-    private int bestTransformation;
+    private int bestTime;
     private int bestScore;
 
     // Constructor
@@ -18,11 +21,35 @@ public class AIPlayer extends Player {
         super(name, colour);
         this.best = best;
     }
+    
+    // Create a copy of a piece for testing
+    private Piece copyPiece(Piece original) {
 
-    // Select the search algorithm based on chosen difficulty
+        Piece copy = new Piece(original.getName(), original.getColor(), original.getOrientation(), original.isPlaced());
+
+        // Loop through every block in the original piece
+        for (Block block : original.getBlocks()) {
+        	// create new block with the same coordinates
+            copy.newBlock(block.getRow(), block.getCol());
+        }
+
+        return copy;
+    }
+
+    // Select the search algorithm based on difficulty
     public boolean findMove(Board board) {
 
-    	resetBestMove();
+    	// reset the best move information
+    	bestPiece = null;
+        bestOrientation = null;
+
+        bestRow = -1;
+        bestCol = -1;
+
+        // any transformations need less than 10 times 
+        bestTime = 10;
+        bestScore = -1;
+        
     	// Find Best Move AI
         if (best) {
             searchPieces(board, 0, true);
@@ -31,34 +58,21 @@ public class AIPlayer extends Player {
         else {
             searchPieces(board, 0, false);
         }
+        
         return bestPiece != null;
     }
 
-    // Reset information before each AI turn
-    private void resetBestMove() {
-
-        bestPiece = null;
-        bestOrientation = null;
-
-        bestRow = -1;
-        bestCol = -1;
-
-        bestTransformation = Integer.MAX_VALUE;
-        bestScore = -1;
-        
-    }
-
-    // Recursively search all pieces
+    // Recursively searches all unused pieces
     private boolean searchPieces(Board board, int index, boolean findBest) {
 
-        // Base case
+        // Base case : all pieces have been checked
         if (index >= getPieces().size()) {
             return false;
         }
 
         Piece piece = getPieces().get(index);
 
-        // Only search unused pieces
+        // Only search for unused pieces
         if (!piece.isPlaced()) {
             if (searchOrientations(board, piece, findBest)) {
                 return true;
@@ -69,46 +83,49 @@ public class AIPlayer extends Player {
         return searchPieces(board, index + 1, findBest);
     }
 
-    // Search the eight possible orientations
+    // Test the possible rotations and flips
     private boolean searchOrientations(Board board, Piece original, boolean findBest) {
 
+    	// Two possible flips
         for (int flip = 0; flip < 2; flip++) {
 
+        	// Four possible rotations
             for (int rotation = 0; rotation < 4; rotation++) {
 
                 int transformation = rotation + flip;
 
-                // Three rotations followed by a flip can also be achieved by a flip and one rotation
+                // Three rotations with a flip is the same as one flip and one rotation
                 if (flip == 1 && rotation == 3) {
                     transformation = 2;
                 }
 
-                // Check remaining transformations
+                // Check rotation and flip times left
+                // if it requires more time than left, skip this orientation
                 if (transformation > getRotationflipLeft()) {
                     continue;
                 }
 
-                Piece shape = copyPiece(original);
+                Piece piece = copyPiece(original);
 
-                // Use the shorter transformation sequence
+                // Use fewer rotations and flips in this case
                 if (flip == 1 && rotation == 3) {
 
-                    shape.flip();
-                    shape.rotate();
+                    piece.flip();
+                    piece.rotate();
 
                 } else {
 
                     for (int i = 0; i < rotation; i++) {
-                        shape.rotate();
+                    	piece.rotate();
                     }
 
                     if (flip == 1) {
-                        shape.flip();
+                    	piece.flip();
                     }
                 }
 
-                // Search positions using this orientation
-                if (searchPositions(board, original, shape, transformation, findBest)) {
+                // Search for positions on the board using this orientation
+                if (searchPositions(board, original, piece, transformation, findBest)) {
                     return true;
                 }
             }
@@ -117,19 +134,20 @@ public class AIPlayer extends Player {
         return false;
     }
 
-    // Search all board positions
+    // Search all possible board positions and find the first one and best one
     private boolean searchPositions(Board board, Piece original, Piece piece, int transformation, boolean findBest) {
 
+    	// for every cell on the board
         for (int row = 0; row < Board.size; row++) {
-
             for (int col = 0; col < Board.size; col++) {
 
-                // Check placement using Board
+            	// check if the piece can be placed
                 if (board.isValidMove(piece, row, col, this)) {
 
                     int score = piece.size();
 
-                    if (!findBest || score > bestScore || (score == bestScore && transformation < bestTransformation)) {
+                 // Check if the score is higher, or an equal score with a lower number of transformation needed
+                    if (score > bestScore || (score == bestScore && transformation < bestTime)) {
 
                         // Store the move information
                         bestPiece = original;
@@ -138,10 +156,10 @@ public class AIPlayer extends Player {
                         bestRow = row;
                         bestCol = col;
 
-                        bestTransformation = transformation;
+                        bestTime = transformation;
                         bestScore = score;
 
-                        // Easy AI stops at the first legal move
+                        // Easy AI stops at the first possible move
                         if (!findBest) {
                             return true;
                         }
@@ -153,52 +171,58 @@ public class AIPlayer extends Player {
         return false;
     }
 
-    // Create a separate copy of a piece
-    private Piece copyPiece(Piece original) {
+    // Copy the chosen block coordinates onto the original piece
+    public void setBestMove() {
 
-        Piece copy = new Piece(
-            original.getName(),
-            original.getColor(),
-            original.getOrientation(),
-            original.isPlaced()
-        );
-
-        for (Block block : original.getBlocks()) {
-
-            copy.newBlock(block.getRow(), block.getCol());
-        }
-
-        return copy;
-    }
-
-    // Apply the selected orientation to the original piece
-    public void applyBestOrientation() {
-
-        if (bestPiece == null || bestOrientation == null) {
-            return;
-        }
-
+    	// loop through each block in the piece and assign the new row and col to the original one
         for (int i = 0; i < bestPiece.size(); i++) {
 
             Block original = bestPiece.getBlocks().get(i);
+            Block newBlock = bestOrientation.getBlocks().get(i);
 
-            Block transformed = bestOrientation.getBlocks().get(i);
-
-            original.setRow(transformed.getRow());
-            original.setCol(transformed.getCol());
+            original.setRow(newBlock.getRow());
+            original.setCol(newBlock.getCol());
         }
     }
 
-    // Getters
-    public boolean getBest() {
-    	return best;
-    }
-    
+    // Getters and Setters
     public Piece getBestPiece() {
         return bestPiece;
     }
 
-    public Piece getBestOrientation() {
+    public int getBestTime() {
+		return bestTime;
+	}
+
+	public void setBestTime(int bestTime) {
+		this.bestTime = bestTime;
+	}
+
+	public void setBest(boolean best) {
+		this.best = best;
+	}
+
+	public void setBestPiece(Piece bestPiece) {
+		this.bestPiece = bestPiece;
+	}
+
+	public void setBestOrientation(Piece bestOrientation) {
+		this.bestOrientation = bestOrientation;
+	}
+
+	public void setBestRow(int bestRow) {
+		this.bestRow = bestRow;
+	}
+
+	public void setBestCol(int bestCol) {
+		this.bestCol = bestCol;
+	}
+
+	public void setBestScore(int bestScore) {
+		this.bestScore = bestScore;
+	}
+
+	public Piece getBestOrientation() {
         return bestOrientation;
     }
 
@@ -210,11 +234,12 @@ public class AIPlayer extends Player {
         return bestCol;
     }
 
-    public int getbestTransformation() {
-        return bestTransformation;
-    }
-
     public int getBestScore() {
         return bestScore;
     }
+    
+    public boolean getBest() {
+    	return best;
+    }
+    
 }
