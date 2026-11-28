@@ -137,6 +137,9 @@ public class BlokusFrame extends Frame {
 	//update the player turn label
 	public void updateTurn(Player player) {
 	    playerTurnLabel.setText(player.getName() + "'s Turn!");
+	    Color color = player.getColour().getPaintColor();
+	    playerTurnLabel.setForeground(color);
+	    numRotAndFlipLabel.setForeground(color);
 	}
 
 	//update the transformations label
