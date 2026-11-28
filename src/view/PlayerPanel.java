@@ -65,13 +65,13 @@ public class PlayerPanel extends JPanel implements Update{
 		
 		//set bounds labels and add them (it adds them by row. 2 in a row)
 		for (int index = 0; index < nameLabels.length; index += 2) {
-			nameLabels[index].setBounds(0, yPosition, 100, 50);
-			nameLabels[index + 1].setBounds(250, yPosition, 100, 50);
+			nameLabels[index].setBounds(10, yPosition, 100, 50);
+			nameLabels[index + 1].setBounds(260, yPosition, 100, 50);
 			add(nameLabels[index]);
 			add(nameLabels[index + 1]);
 			
-			scoreLabels[index].setBounds(100, yPosition, 50, 50);
-			scoreLabels[index + 1].setBounds(350, yPosition, 50, 50);
+			scoreLabels[index].setBounds(110, yPosition, 40, 50);
+			scoreLabels[index + 1].setBounds(360, yPosition, 40, 50);
 			add(scoreLabels[index]);
 			add(scoreLabels[index + 1]);
 			
@@ -91,6 +91,7 @@ public class PlayerPanel extends JPanel implements Update{
 		
 		//set the text of the player's score label to their new score
 		for (Player player: players) {
+			nameLabels[index].setText(player.getName());
 			scoreLabels[index].setText(Integer.toString(player.getScore()));
 			
 			index++;
